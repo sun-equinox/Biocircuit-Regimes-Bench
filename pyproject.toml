@@ -4,12 +4,15 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "biocircuit-regimes-bench"
-version = "0.1.0"
-description = "Synthetic biological circuit dynamical phase-diagram, bifurcation classification, and ODE-verified inverse design benchmark."
+version = "0.2.0"
+description = "Synthetic biological circuit dynamical phase-diagram, bifurcation classification, trajectory surrogate, and ODE-verified inverse design benchmark."
 readme = "README.md"
-license = { text = "MIT" }
+license = { text = "PolyForm-Noncommercial-1.0.0" }
 requires-python = ">=3.10"
 dependencies = []
+
+[project.urls]
+Repository = "https://github.com/sun-equinox/Biocircuit-Regimes-Bench"
 
 [project.optional-dependencies]
 data = [

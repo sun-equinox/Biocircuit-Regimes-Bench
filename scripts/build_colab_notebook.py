@@ -41,6 +41,7 @@ def build_notebook() -> Path:
         "solver.py",
         "splits.py",
         "baselines.py",
+        "analysis.py",
     ]
     embedded_sources: Dict[str, str] = {}
     for fname in module_files:
@@ -310,8 +311,9 @@ for cid in CIRCUIT_IDS:
 
     sub = df_ode.iloc[picked_idx].reset_index(drop=True)
     params_mat = sub[param_names].to_numpy().tolist()
+    labels_sub = sub["regime_label"].tolist()
 
-    all_cv, all_amp, all_sw, all_std = [], [], [], []
+    all_fin, all_cv, all_amp, all_disp, all_basin, all_std = [], [], [], [], [], []
     for b0 in range(0, len(params_mat), SDE_BATCH_SIZE):
         b1 = min(b0 + SDE_BATCH_SIZE, len(params_mat))
         res_sde = solve_batch_sde_boundary_jax(
@@ -320,30 +322,40 @@ for cid in CIRCUIT_IDS:
             noise_sigma=0.08,
             n_replicates=SDE_REPLICATES,
             seed=GLOBAL_SEED + b0,
+            dt=None,
+            regime_labels=labels_sub[b0:b1],
         )
+        all_fin.extend(res_sde["sde_finite_fraction"])
         all_cv.extend(res_sde["sde_between_rep_cv"])
         all_amp.extend(res_sde["sde_within_rep_amp"])
-        all_sw.extend(res_sde["sde_switching_fraction"])
+        all_disp.extend(res_sde["sde_tail_dispersion_fraction"])
+        all_basin.extend(res_sde["sde_basin_switching_rate"])
         all_std.extend(res_sde["sde_mean_tail_std"])
 
+    sub["sde_finite_fraction"] = all_fin
     sub["sde_between_rep_cv"] = all_cv
     sub["sde_within_rep_amp"] = all_amp
-    sub["sde_switching_fraction"] = all_sw
+    sub["sde_tail_dispersion_fraction"] = all_disp
+    sub["sde_basin_switching_rate"] = all_basin
+    sub["sde_switching_fraction"] = all_disp
     sub["sde_mean_tail_std"] = all_std
     sub.to_parquet(sde_out, index=False, compression="zstd")
 
     cv_arr = np.asarray(all_cv, dtype=np.float64)
-    sw_arr = np.asarray(all_sw, dtype=np.float64)
+    disp_arr = np.asarray(all_disp, dtype=np.float64)
+    basin_arr = np.asarray(all_basin, dtype=np.float64)
     cv_fin = cv_arr[np.isfinite(cv_arr)]
-    sw_fin = sw_arr[np.isfinite(sw_arr)]
+    disp_fin = disp_arr[np.isfinite(disp_arr)]
+    basin_fin = basin_arr[np.isfinite(basin_arr)]
     sde_summary[cid] = {
         "n_sde_samples": int(len(sub)),
-        "finite_fraction": round(float(len(cv_fin) / max(len(cv_arr), 1)), 4),
-        "mean_switching_fraction": round(float(np.mean(sw_fin)), 4) if len(sw_fin) else None,
+        "mean_finite_fraction": round(float(np.mean(all_fin)), 4),
+        "mean_tail_dispersion_fraction": round(float(np.mean(disp_fin)), 4) if len(disp_fin) else None,
+        "mean_basin_switching_rate": round(float(np.mean(basin_fin)), 4) if len(basin_fin) else None,
         "mean_between_rep_cv": round(float(np.mean(cv_fin)), 4) if len(cv_fin) else None,
         "median_between_rep_cv": round(float(np.median(cv_fin)), 4) if len(cv_fin) else None,
     }
-    print(f"  [SDE Saved] {sde_out.name} | finite={sde_summary[cid]['finite_fraction']:.4f}, mean_disp={sde_summary[cid]['mean_switching_fraction']}, med_cv={sde_summary[cid]['median_between_rep_cv']}")
+    print(f"  [SDE Saved] {sde_out.name} | finite={sde_summary[cid]['mean_finite_fraction']:.4f}, basin_sw={sde_summary[cid]['mean_basin_switching_rate']}, med_cv={sde_summary[cid]['median_between_rep_cv']}")
 
 (RESULTS_DIR / "sde_summary.json").write_text(json.dumps(sde_summary, indent=2))
 print(f"Completed 35k SDE benchmark in {(time.time() - t_sde)/60.0:.1f} min!")"""

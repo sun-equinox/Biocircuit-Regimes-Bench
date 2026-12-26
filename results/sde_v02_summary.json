@@ -1,0 +1,72 @@
+{
+  "toggle_switch": {
+    "n_sde_samples": 5000,
+    "sde_dt": 0.01,
+    "mean_finite_fraction": 1.0,
+    "mean_tail_dispersion_fraction": 0.0094,
+    "mean_basin_switching_rate_all": 0.0127,
+    "mean_basin_switching_rate_bistable": 0.0254,
+    "median_between_rep_cv": 0.0049,
+    "mean_between_rep_cv": 0.0303
+  },
+  "repressilator": {
+    "n_sde_samples": 5000,
+    "sde_dt": 0.005,
+    "mean_finite_fraction": 1.0,
+    "mean_tail_dispersion_fraction": 0.0022,
+    "mean_basin_switching_rate_all": 0.2308,
+    "mean_basin_switching_rate_bistable": null,
+    "median_between_rep_cv": 0.016,
+    "mean_between_rep_cv": 0.0283
+  },
+  "i1_ffl": {
+    "n_sde_samples": 5000,
+    "sde_dt": 0.01,
+    "mean_finite_fraction": 1.0,
+    "mean_tail_dispersion_fraction": 0.0172,
+    "mean_basin_switching_rate_all": 0.0,
+    "mean_basin_switching_rate_bistable": null,
+    "median_between_rep_cv": 0.0369,
+    "mean_between_rep_cv": 0.0593
+  },
+  "auto_activator": {
+    "n_sde_samples": 5000,
+    "sde_dt": 0.01,
+    "mean_finite_fraction": 1.0,
+    "mean_tail_dispersion_fraction": 0.0451,
+    "mean_basin_switching_rate_all": 0.0103,
+    "mean_basin_switching_rate_bistable": 0.0234,
+    "median_between_rep_cv": 0.0407,
+    "mean_between_rep_cv": 0.1114
+  },
+  "activator_repressor": {
+    "n_sde_samples": 5000,
+    "sde_dt": 0.005,
+    "mean_finite_fraction": 1.0,
+    "mean_tail_dispersion_fraction": 0.0526,
+    "mean_basin_switching_rate_all": 0.1399,
+    "mean_basin_switching_rate_bistable": 0.074,
+    "median_between_rep_cv": 0.0678,
+    "mean_between_rep_cv": 0.1244
+  },
+  "burden_toggle": {
+    "n_sde_samples": 5000,
+    "sde_dt": 0.01,
+    "mean_finite_fraction": 1.0,
+    "mean_tail_dispersion_fraction": 0.0215,
+    "mean_basin_switching_rate_all": 0.0202,
+    "mean_basin_switching_rate_bistable": 0.0292,
+    "median_between_rep_cv": 0.0116,
+    "mean_between_rep_cv": 0.0481
+  },
+  "burden_repressilator": {
+    "n_sde_samples": 5000,
+    "sde_dt": 0.005,
+    "mean_finite_fraction": 1.0,
+    "mean_tail_dispersion_fraction": 0.0818,
+    "mean_basin_switching_rate_all": 0.13,
+    "mean_basin_switching_rate_bistable": null,
+    "median_between_rep_cv": 0.0206,
+    "mean_between_rep_cv": 0.1249
+  }
+}

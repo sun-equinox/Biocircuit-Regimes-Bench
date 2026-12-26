@@ -136,23 +136,105 @@ def solve_batch_ode_jax(
     return np.asarray(ts_jnp, dtype=np.float64), ys_np, div_np, eigs_np
 
 
+def _default_sde_dt(circuit_id: str) -> float:
+    """Select stiff-safe fixed Itô Euler-Maruyama step size for CLE SDE integration."""
+    if circuit_id in ("repressilator", "burden_repressilator", "activator_repressor"):
+        return 0.005
+    return 0.01
+
+
+def compute_sde_ensemble_metrics(
+    ys_sde,
+    observable_idx: int,
+    regime_labels: Sequence[str] | None = None,
+) -> Dict[str, List[float]]:
+    """Compute decoupled stochastic metrics from an SDE ensemble of shape (B, R, T, D).
+
+    Separates:
+    - `sde_tail_dispersion_fraction`: fraction of finite replicates whose tail mean
+      deviates >30% from the ensemble median (measures demographic noise spread on
+      all circuits, including low-baseline monostable systems).
+    - `sde_basin_switching_rate`: fraction of finite replicates landing in a secondary
+      steady-state cluster (via scale-aware Euclidean clustering of replicate end states;
+      explicitly 0.0 for single-attractor circuits unless >=2 well-separated clusters form).
+    - `sde_finite_fraction`: fraction of replicates that integrated cleanly without overflow.
+    """
+    import numpy as np
+    from .classifier import _cluster_steady_states
+
+    ys_arr = np.asarray(ys_sde, dtype=np.float64)
+    b_size, n_rep, n_t, _ = ys_arr.shape
+    obs = ys_arr[:, :, :, observable_idx]
+    tail_start = int(0.6 * n_t)
+    tail = obs[:, :, tail_start:]
+
+    with np.errstate(invalid="ignore", divide="ignore"):
+        rep_finite = np.all(np.isfinite(tail), axis=2)  # (B, R)
+        finite_frac = np.mean(rep_finite, axis=1)
+        rep_means = np.nanmean(tail, axis=2)
+        rep_stds = np.nanstd(tail, axis=2)
+        between_rep_std = np.nanstd(rep_means, axis=1)
+        within_rep_amp = np.nanmean(np.nanmax(tail, axis=2) - np.nanmin(tail, axis=2), axis=1)
+        mean_level = np.maximum(np.nanmean(rep_means, axis=1), 1e-3)
+        noise_cv = np.where(np.isfinite(between_rep_std), between_rep_std / mean_level, np.nan)
+        med = np.nanmedian(rep_means, axis=1, keepdims=True)
+        dispersed = rep_finite & (np.abs(rep_means - med) > 0.3 * mean_level[:, None])
+        n_valid = np.sum(rep_finite, axis=1)
+        tail_disp_frac = np.where(n_valid > 0, np.sum(dispersed, axis=1) / np.maximum(n_valid, 1), np.nan)
+        mean_tail_std = np.nanmean(rep_stds, axis=1)
+
+    # Cluster replicate end-window means in full D-dimensional state space to detect true basin switching
+    tail_full = ys_arr[:, :, int(0.85 * n_t) :, :]  # (B, R, T_end, D)
+    basin_switch = np.full(b_size, np.nan, dtype=np.float64)
+    for b in range(b_size):
+        if regime_labels is not None and regime_labels[b] in ("monostable", "adaptation_pulse", "burden_collapse"):
+            basin_switch[b] = 0.0 if n_valid[b] > 0 else np.nan
+            continue
+        valid_states = []
+        for r in range(n_rep):
+            if rep_finite[b, r]:
+                end_mean = np.nanmean(tail_full[b, r], axis=0)
+                if np.all(np.isfinite(end_mean)):
+                    valid_states.append(end_mean.tolist())
+        if len(valid_states) < 2:
+            basin_switch[b] = 0.0 if len(valid_states) == 1 else np.nan
+            continue
+        centers, counts = _cluster_steady_states(valid_states)
+        if len(centers) >= 2:
+            basin_switch[b] = 1.0 - (max(counts) / sum(counts))
+        else:
+            basin_switch[b] = 0.0
+
+    return {
+        "sde_finite_fraction": finite_frac.tolist(),
+        "sde_between_rep_cv": noise_cv.tolist(),
+        "sde_within_rep_amp": within_rep_amp.tolist(),
+        "sde_tail_dispersion_fraction": tail_disp_frac.tolist(),
+        "sde_basin_switching_rate": basin_switch.tolist(),
+        "sde_switching_fraction": tail_disp_frac.tolist(),  # v0.1 backwards-compatible alias
+        "sde_mean_tail_std": mean_tail_std.tolist(),
+    }
+
+
 def solve_batch_sde_boundary_jax(
     circuit_id: str,
     params_batch: Sequence[Sequence[float]],
     noise_sigma: float = 0.08,
     n_replicates: int = 8,
     seed: int = 2026,
-    dt: float = 0.05,
+    dt: float | None = None,
+    regime_labels: Sequence[str] | None = None,
 ) -> Dict[str, object]:
-    """Evaluate stochastic noise robustness (Chemical Langevin multiplicative noise).
+    """Evaluate stochastic noise robustness (Itô Chemical Langevin multiplicative noise).
 
     Integrates dY = f(Y; theta) dt + sigma * sqrt(max(Y, 1e-4)) dW using Diffrax
-    VirtualBrownianTree and ReversibleHeun in float64 across `n_replicates` independent
-    Brownian paths per parameter vector. Non-finite/failed paths are masked to NaN.
+    VirtualBrownianTree and `diffrax.Euler()` (Itô Euler-Maruyama) in float64 across
+    `n_replicates` independent Brownian paths per parameter vector.
 
-    Note: `sde_switching_fraction` measures the fraction of replicates whose tail mean
-    deviates by >30% from the ensemble median tail mean (capturing basin switching on
-    bistable circuits and demographic noise dispersion on low-steady-state circuits).
+    Note: `diffrax.Euler()` is deliberately used instead of `diffrax.ReversibleHeun()`
+    because (1) the Chemical Langevin Equation is an Itô SDE, and (2) ReversibleHeun
+    has a parasitic root r = -(1 + h*lambda/2) that grows exponentially (~exp(lambda*T/2))
+    on dissipative biological ODEs over long horizons (T=150).
     """
     _ensure_x64()
     import diffrax
@@ -163,6 +245,7 @@ def solve_batch_sde_boundary_jax(
     spec = CIRCUIT_SPECS[circuit_id]
     rhs_fn = make_jax_rhs(circuit_id)
     d_state = len(spec.state_names)
+    step_dt = _default_sde_dt(circuit_id) if dt is None else float(dt)
     t_max = min(spec.t_max, 150.0)
     ts_jnp = jnp.linspace(0.0, t_max, 200, dtype=jnp.float64)
 
@@ -178,7 +261,7 @@ def solve_batch_sde_boundary_jax(
 
     def _solve_one_path(y0, p, key):
         bm = diffrax.VirtualBrownianTree(
-            t0=0.0, t1=t_max, tol=dt / 2.0, shape=(d_state,), key=key
+            t0=0.0, t1=t_max, tol=step_dt / 2.0, shape=(d_state,), key=key
         )
         terms = diffrax.MultiTerm(
             diffrax.ODETerm(rhs_fn),
@@ -186,14 +269,14 @@ def solve_batch_sde_boundary_jax(
         )
         sol = diffrax.diffeqsolve(
             terms,
-            diffrax.ReversibleHeun(),
+            diffrax.Euler(),
             t0=0.0,
             t1=t_max,
-            dt0=dt,
+            dt0=step_dt,
             y0=y0,
             args=p,
             saveat=diffrax.SaveAt(ts=ts_jnp),
-            max_steps=int(t_max / dt) + 256,
+            max_steps=int(t_max / step_dt) + 512,
             throw=False,
         )
         ok = (sol.result == diffrax.RESULTS.successful) & jnp.all(
@@ -213,33 +296,13 @@ def solve_batch_sde_boundary_jax(
         return jax.vmap(_solve_replicates, in_axes=(0, 0, 0))(y0_b, p_b, k_b)
 
     ys_sde = np.asarray(_run_sde(y0_first, params_arr, keys), dtype=np.float64)  # (B, R, T, D)
-    obs = ys_sde[:, :, :, spec.observable_idx]  # (B, R, T)
-    tail = obs[:, :, int(0.6 * obs.shape[2]) :]
-
-    # Compute ensemble replicate dispersion metrics (ignoring NaN/overflowed paths)
-    with np.errstate(invalid="ignore", divide="ignore"):
-        rep_means = np.nanmean(tail, axis=2)  # (B, R)
-        rep_stds = np.nanstd(tail, axis=2)  # (B, R)
-        between_rep_std = np.nanstd(rep_means, axis=1)
-        within_rep_amp = np.nanmean(np.nanmax(tail, axis=2) - np.nanmin(tail, axis=2), axis=1)
-        mean_level = np.maximum(np.nanmean(rep_means, axis=1), 1e-3)
-        noise_cv = np.where(np.isfinite(between_rep_std), between_rep_std / mean_level, np.nan)
-        med = np.nanmedian(rep_means, axis=1, keepdims=True)
-        valid_rep = np.isfinite(rep_means)
-        dispersed = valid_rep & (np.abs(rep_means - med) > 0.3 * mean_level[:, None])
-        switching_rate = np.where(
-            np.sum(valid_rep, axis=1) > 0,
-            np.sum(dispersed, axis=1) / np.maximum(np.sum(valid_rep, axis=1), 1),
-            np.nan,
-        )
-        mean_tail_std = np.nanmean(rep_stds, axis=1)
-
+    metrics = compute_sde_ensemble_metrics(
+        ys_sde, observable_idx=spec.observable_idx, regime_labels=regime_labels
+    )
     return {
         "sde_noise_sigma": float(noise_sigma),
-        "sde_between_rep_cv": noise_cv.tolist(),
-        "sde_within_rep_amp": within_rep_amp.tolist(),
-        "sde_switching_fraction": switching_rate.tolist(),
-        "sde_mean_tail_std": mean_tail_std.tolist(),
+        "sde_dt": float(step_dt),
+        **metrics,
     }
 
 

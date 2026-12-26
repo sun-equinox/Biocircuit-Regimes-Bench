@@ -1,0 +1,116 @@
+{
+  "burden_toggle": {
+    "target_regime": "bistable",
+    "n_total": 80000,
+    "near_zero_reference": {
+      "threshold": 0.005,
+      "n_samples": 5362,
+      "target_regime_fraction": 0.27639,
+      "burden_collapse_fraction": 0.0
+    },
+    "overall": {
+      "target_regime_fraction": 0.20476,
+      "burden_collapse_fraction": 0.12555,
+      "relative_erosion_vs_near_zero_pct": 25.92
+    },
+    "kappa_b_strata": [
+      {
+        "stratum": "low_load (<0.005)",
+        "kappa_b_min": 0.0,
+        "kappa_b_max": 0.005,
+        "n_samples": 20717,
+        "target_regime_fraction": 0.2342,
+        "burden_collapse_fraction": 0.0,
+        "monostable_fraction": 0.7658,
+        "relative_erosion_vs_near_zero_pct": 15.26
+      },
+      {
+        "stratum": "mild_load (0.005-0.02)",
+        "kappa_b_min": 0.005,
+        "kappa_b_max": 0.02,
+        "n_samples": 17847,
+        "target_regime_fraction": 0.23914,
+        "burden_collapse_fraction": 0.0,
+        "monostable_fraction": 0.76086,
+        "relative_erosion_vs_near_zero_pct": 13.48
+      },
+      {
+        "stratum": "moderate_load (0.02-0.1)",
+        "kappa_b_min": 0.02,
+        "kappa_b_max": 0.1,
+        "n_samples": 20717,
+        "target_regime_fraction": 0.22711,
+        "burden_collapse_fraction": 0.05778,
+        "monostable_fraction": 0.71386,
+        "relative_erosion_vs_near_zero_pct": 17.83
+      },
+      {
+        "stratum": "high_load (>=0.1)",
+        "kappa_b_min": 0.1,
+        "kappa_b_max": null,
+        "n_samples": 20719,
+        "target_regime_fraction": 0.12337,
+        "burden_collapse_fraction": 0.427,
+        "monostable_fraction": 0.44428,
+        "relative_erosion_vs_near_zero_pct": 55.37
+      }
+    ]
+  },
+  "burden_repressilator": {
+    "target_regime": "sustained_oscillation",
+    "n_total": 80000,
+    "near_zero_reference": {
+      "threshold": 0.005,
+      "n_samples": 5368,
+      "target_regime_fraction": 0.663,
+      "burden_collapse_fraction": 0.01453
+    },
+    "overall": {
+      "target_regime_fraction": 0.4023,
+      "burden_collapse_fraction": 0.23359,
+      "relative_erosion_vs_near_zero_pct": 39.32
+    },
+    "kappa_b_strata": [
+      {
+        "stratum": "low_load (<0.005)",
+        "kappa_b_min": 0.0,
+        "kappa_b_max": 0.005,
+        "n_samples": 20718,
+        "target_regime_fraction": 0.57486,
+        "burden_collapse_fraction": 0.00459,
+        "monostable_fraction": 0.26286,
+        "relative_erosion_vs_near_zero_pct": 13.29
+      },
+      {
+        "stratum": "mild_load (0.005-0.02)",
+        "kappa_b_min": 0.005,
+        "kappa_b_max": 0.02,
+        "n_samples": 17846,
+        "target_regime_fraction": 0.5302,
+        "burden_collapse_fraction": 0.05486,
+        "monostable_fraction": 0.26224,
+        "relative_erosion_vs_near_zero_pct": 20.03
+      },
+      {
+        "stratum": "moderate_load (0.02-0.1)",
+        "kappa_b_min": 0.02,
+        "kappa_b_max": 0.1,
+        "n_samples": 20717,
+        "target_regime_fraction": 0.38553,
+        "burden_collapse_fraction": 0.22074,
+        "monostable_fraction": 0.24859,
+        "relative_erosion_vs_near_zero_pct": 41.85
+      },
+      {
+        "stratum": "high_load (>=0.1)",
+        "kappa_b_min": 0.1,
+        "kappa_b_max": null,
+        "n_samples": 20719,
+        "target_regime_fraction": 0.13635,
+        "burden_collapse_fraction": 0.62937,
+        "monostable_fraction": 0.14803,
+        "relative_erosion_vs_near_zero_pct": 79.43
+      }
+    ]
+  }
+}

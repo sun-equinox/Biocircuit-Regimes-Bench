@@ -1,6 +1,15 @@
 """Biocircuit-Regimes-Bench: Synthetic Biology Dynamical Phase-Diagram & Inverse Design Benchmark."""
 
-__version__ = "0.1.0"
+from .circuits import (
+    CIRCUIT_REGISTRY,
+    CIRCUIT_SPECS,
+    CircuitSpec,
+    ParamSpec,
+    list_circuits,
+    register_circuit,
+)
+
+__version__ = "0.2.0"
 
 CIRCUIT_IDS = (
     "toggle_switch",
@@ -22,3 +31,15 @@ REGIME_LABELS = (
     "diverged",
     "unconverged_transient",
 )
+
+__all__ = [
+    "__version__",
+    "CIRCUIT_IDS",
+    "CIRCUIT_REGISTRY",
+    "CIRCUIT_SPECS",
+    "REGIME_LABELS",
+    "CircuitSpec",
+    "ParamSpec",
+    "list_circuits",
+    "register_circuit",
+]

@@ -143,6 +143,7 @@ def run_classification_baselines(
         y_tr_m = np.array([remap[c] for c in y_tr])
         va_in_present = np.isin(y_va, present)
         has_val = int(np.sum(va_in_present)) > 0
+        is_binary = len(present) == 2
         xgb = XGBClassifier(
             n_estimators=400,
             max_depth=6,
@@ -152,7 +153,8 @@ def run_classification_baselines(
             tree_method="hist",
             device="cuda" if torch.cuda.is_available() else "cpu",
             random_state=seed,
-            eval_metric="mlogloss",
+            objective="binary:logistic" if is_binary else "multi:softprob",
+            eval_metric="logloss" if is_binary else "mlogloss",
             early_stopping_rounds=25 if has_val else None,
         )
         if has_val:
@@ -161,7 +163,7 @@ def run_classification_baselines(
         else:
             xgb.fit(X_tr, y_tr_m)
         pred_m = xgb.predict(X_te)
-        pred_xgb = np.array([present[i] for i in pred_m])
+        pred_xgb = np.array([present[int(i)] for i in pred_m])
         xgb_f1 = float(f1_score(y_te, pred_xgb, average="macro", zero_division=0))
         xgb_ba = float(balanced_accuracy_score(y_te, pred_xgb))
 
@@ -351,3 +353,135 @@ def run_inverse_design_cvae_baseline(
         "ode_verified_success_rate": round(n_success / max(n_design_samples, 1), 4),
         "median_observable_rel_error": round(float(np.median(rel_errors)), 4) if rel_errors else float("nan"),
     }
+
+
+def run_trajectory_surrogate_baseline(
+    circuit_id: str,
+    df,
+    traj_df,
+    seed: int = 42,
+    epochs: int = 25,
+) -> Dict[str, Dict[str, float]]:
+    """Baseline 3: Neural trajectory surrogate mapping theta -> 64-pt observable trace.
+
+    Trains a Residual MLP + 1D-Conv decoder in log1p space on both ID and OOD splits
+    (using `val`/`ood_val` for checkpoint selection), and evaluates relative L2 error,
+    log1p RMSE, and trajectory shape Pearson correlation on held-out test sets.
+    """
+    import copy
+    import numpy as np
+    import torch
+    import torch.nn as nn
+
+    spec = CIRCUIT_SPECS[circuit_id]
+    param_cols = [p.name for p in spec.params]
+
+    merged = df[["sample_id", *param_cols, "regime_label", "split_id", "split_ood"]].merge(
+        traj_df[["sample_id", "traj_64"]], on="sample_id", how="inner"
+    )
+    merged = merged[~merged["regime_label"].isin(ARTIFACT_LABELS)].reset_index(drop=True)
+
+    y_raw = np.vstack(merged["traj_64"].to_numpy()).astype(np.float32)  # (N, 64)
+    finite_mask = np.all(np.isfinite(y_raw), axis=1)
+    merged = merged[finite_mask].reset_index(drop=True)
+    y_raw = np.maximum(y_raw[finite_mask], 0.0)
+    y_log = np.log1p(y_raw)
+    X_all = transform_params_to_features(circuit_id, merged[param_cols].to_numpy())
+
+    device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
+
+    class TrajSurrogate(nn.Module):
+        def __init__(self, d_in: int, out_len: int = 64, hidden: int = 256):
+            super().__init__()
+            self.in_proj = nn.Sequential(nn.Linear(d_in, hidden), nn.SiLU())
+            self.res1 = nn.Sequential(
+                nn.Linear(hidden, hidden), nn.LayerNorm(hidden), nn.SiLU(), nn.Linear(hidden, hidden)
+            )
+            self.res2 = nn.Sequential(
+                nn.Linear(hidden, hidden), nn.LayerNorm(hidden), nn.SiLU(), nn.Linear(hidden, hidden)
+            )
+            self.to_seq = nn.Linear(hidden, out_len)
+            self.refine = nn.Sequential(
+                nn.Conv1d(1, 16, kernel_size=5, padding=2),
+                nn.SiLU(),
+                nn.Conv1d(16, 1, kernel_size=5, padding=2),
+            )
+
+        def forward(self, x):
+            h = self.in_proj(x)
+            h = h + self.res1(h)
+            h = h + self.res2(h)
+            coarse = self.to_seq(h).unsqueeze(1)
+            return (coarse + self.refine(coarse)).squeeze(1)
+
+    results: Dict[str, Dict[str, float]] = {}
+
+    for split_mode, split_col, tr_name, va_name, te_name in (
+        ("in_distribution", "split_id", "train", "val", "test"),
+        ("ood_parameter", "split_ood", "ood_train", "ood_val", "ood_test"),
+    ):
+        tr_m = (merged[split_col] == tr_name).to_numpy()
+        va_m = (merged[split_col] == va_name).to_numpy()
+        te_m = (merged[split_col] == te_name).to_numpy()
+
+        X_tr, Y_tr = X_all[tr_m], y_log[tr_m]
+        X_va, Y_va = X_all[va_m], y_log[va_m]
+        X_te, Y_te_log, Y_te_raw = X_all[te_m], y_log[te_m], y_raw[te_m]
+
+        torch.manual_seed(seed)
+        model = TrajSurrogate(X_tr.shape[1], out_len=Y_tr.shape[1]).to(device)
+        opt = torch.optim.AdamW(model.parameters(), lr=2e-3, weight_decay=1e-4)
+        ds = torch.utils.data.TensorDataset(torch.from_numpy(X_tr), torch.from_numpy(Y_tr))
+        loader = torch.utils.data.DataLoader(ds, batch_size=512, shuffle=True)
+
+        best_va = float("inf")
+        best_state = copy.deepcopy(model.state_dict())
+        for _ in range(epochs):
+            model.train()
+            for xb, yb in loader:
+                xb, yb = xb.to(device), yb.to(device)
+                opt.zero_grad()
+                nn.functional.mse_loss(model(xb), yb).backward()
+                opt.step()
+            if len(X_va) > 0:
+                model.eval()
+                with torch.no_grad():
+                    va_pred = model(torch.from_numpy(X_va).to(device))
+                    va_loss = float(nn.functional.mse_loss(va_pred, torch.from_numpy(Y_va).to(device)).item())
+                if va_loss < best_va:
+                    best_va = va_loss
+                    best_state = copy.deepcopy(model.state_dict())
+            else:
+                best_state = copy.deepcopy(model.state_dict())
+
+        model.load_state_dict(best_state)
+        model.eval()
+        with torch.no_grad():
+            pred_log = model(torch.from_numpy(X_te).to(device)).cpu().numpy()
+        pred_raw = np.expm1(np.clip(pred_log, 0.0, 15.0))
+
+        log_rmse = float(np.sqrt(np.mean((pred_log - Y_te_log) ** 2)))
+        num = np.linalg.norm(pred_raw - Y_te_raw, axis=1)
+        den = np.maximum(np.linalg.norm(Y_te_raw, axis=1), 1e-2)
+        med_rel_l2 = float(np.median(num / den))
+
+        # Per-trajectory Pearson correlation (for non-constant target traces)
+        y_c = Y_te_raw - np.mean(Y_te_raw, axis=1, keepdims=True)
+        p_c = pred_raw - np.mean(pred_raw, axis=1, keepdims=True)
+        y_std = np.linalg.norm(y_c, axis=1)
+        p_std = np.linalg.norm(p_c, axis=1)
+        valid_corr = (y_std > 1e-5) & (p_std > 1e-5)
+        if np.any(valid_corr):
+            corrs = np.sum(y_c[valid_corr] * p_c[valid_corr], axis=1) / (y_std[valid_corr] * p_std[valid_corr])
+            mean_r = float(np.mean(corrs))
+        else:
+            mean_r = float("nan")
+
+        results[split_mode] = {
+            "n_test": int(len(X_te)),
+            "log1p_rmse": round(log_rmse, 4),
+            "median_rel_l2": round(med_rel_l2, 4),
+            "mean_pearson_r": round(mean_r, 4) if np.isfinite(mean_r) else float("nan"),
+        }
+
+    return results

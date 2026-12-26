@@ -1,7 +1,7 @@
 ---
 language:
 - en
-license: cc-by-4.0
+license: cc-by-nc-sa-4.0
 pretty_name: Biocircuit-Regimes-Bench
 size_categories:
 - 100K<n<1M
@@ -16,6 +16,7 @@ tags:
 - bifurcation
 - differential-equations
 - inverse-design
+- neural-operators
 - jax
 - diffrax
 configs:
@@ -53,16 +54,17 @@ configs:
 
 ## Dataset Summary
 
-**Biocircuit-Regimes-Bench** provides **560,000 deterministic `float64` ODE parameterizations** (7 synthetic genetic circuits $\times$ 80,000 scrambled Sobol samples) and **35,000 Chemical Langevin SDE evaluations** (7 circuits $\times$ 5,000 samples $\times$ 8 Brownian replicates).
+**Biocircuit-Regimes-Bench** provides **560,000 deterministic `float64` ODE parameterizations** (7 synthetic genetic circuits $\times$ 80,000 scrambled Sobol samples), paired 64-point `float32` primary observable trajectories, and **35,000 Itô Chemical Langevin SDE evaluations** (7 circuits $\times$ 5,000 samples $\times$ 8 Brownian replicates = 280,000 paths, **100.0% finite**).
 
-Trajectories were integrated in native IEEE-754 `float64` (`jax_enable_x64=True`) on an NVIDIA A100 GPU with `diffrax.Kvaerno5`, multi-initial-condition basin probing, and `jax.jacfwd` equilibrium Jacobians. Each row includes a mutually exclusive dynamical regime label, extracted physical observables, and both In-Distribution (`split_id`) and upper-15% OOD-parameter (`split_ood`) split assignments.
+Trajectories were integrated in native IEEE-754 `float64` (`jax_enable_x64=True`) on an NVIDIA A100 GPU with `diffrax.Kvaerno5` (ODEs) and `diffrax.Euler` (Itô Euler–Maruyama SDEs), multi-initial-condition basin probing, and `jax.jacfwd` equilibrium Jacobians. Each row includes a mutually exclusive dynamical regime label, extracted physical observables, and both In-Distribution (`split_id`) and upper-15% OOD-parameter (`split_ood`) split assignments.
 
 ## Supported Tasks
 
 1. **Bifurcation & Regime Classification (`split_id` / `split_ood`)**: Map circuit rate/cooperativity parameters to dynamical phase labels, testing both interpolation and upper-tail parameter extrapolation.
 2. **Closed-Loop Inverse Parameter Design**: Generate parameters conditioned on a target regime and physical observable (`osc_period`, `ss_separation`, `peak_amplitude`), verified by ground-truth ODE re-simulation.
-3. **Host-Resource Burden Analysis**: Quantify how transcription resource competition ($c_r$) and protein growth burden ($\kappa_b$) erode functional regimes and induce host growth arrest ($\mu/\mu_0 < 0.15$).
-4. **Stochastic Replicate Dispersion (`*_sde` configs)**: Evaluate sensitivity to multiplicative demographic noise ($\sigma = 0.08$).
+3. **Neural Trajectory Surrogate Modeling (`traj_64`)**: Predict 64-point time-series dynamics directly from parameters across both ID and OOD regimes, stressing limit-cycle phase accuracy.
+4. **Matched-Domain Host-Resource Burden Analysis**: Quantify how transcription resource competition ($c_r$) and protein growth burden ($\kappa_b$) erode functional regimes and induce host growth arrest ($\mu/\mu_0 < 0.15$).
+5. **Stochastic Noise Robustness (`*_sde` configs)**: Evaluate demographic-noise dispersion and noise-induced bistable basin switching ($\sigma = 0.08$).
 
 ## Dataset Structure
 
@@ -75,8 +77,8 @@ Trajectories were integrated in native IEEE-754 `float64` (`jax_enable_x64=True`
 | `i1_ffl` | 2 | `beta_Y, beta_Z, gamma_Y, K_xy, K_xz, K_yz, n_x, n_y, beta0, fold_X` | `fold_X` | `adaptation_pulse`: 21.48% | — |
 | `auto_activator` | 1 | `alpha, K, n, beta0` | `n` | `bistable`: 30.92% | — |
 | `activator_repressor` | 2 | `alpha_A, alpha_R, gamma_R, K_R, K_AR, n_A, n_R, beta_A, beta_R` | `alpha_A` | `bistable`: 15.74%, `sustained_oscillation`: 3.79% | — |
-| `burden_toggle` | 2 | `alpha1, alpha2, n1, n2, beta0, c_r, kappa_b` | `kappa_b` | `bistable`: 20.48% | 12.56% |
-| `burden_repressilator` | 6 | `alpha, beta, n, beta0, c_r, kappa_b` | `kappa_b` | `sustained_oscillation`: 40.23% | 23.36% |
+| `burden_toggle` | 2 | `alpha1, alpha2, n1, n2, beta0, c_r, kappa_b` | `kappa_b` | `bistable`: 20.48% (near-zero ref: 27.64% $\to$ high load: 12.34%, **-55.37%**) | 12.56% (high load: 42.70%) |
+| `burden_repressilator` | 6 | `alpha, beta, n, beta0, c_r, kappa_b` | `kappa_b` | `sustained_oscillation`: 40.23% (near-zero ref: 66.30% $\to$ high load: 13.64%, **-79.43%**) | 23.36% (high load: 62.94%) |
 
 ### Parquet Schema
 
@@ -90,7 +92,7 @@ Every `data/<circuit_id>.parquet` file contains:
   - `split_id`: Stratified 80% `train` / 10% `val` / 10% `test`.
   - `split_ood`: Upper-15% `ood_test` on the designated OOD parameter; remaining 85% split 88% `ood_train` / 12% `ood_val`.
 
-Companion `*_sde.parquet` files add `sde_between_rep_cv`, `sde_within_rep_amp`, `sde_switching_fraction`, and `sde_mean_tail_std`. Optional compressed trajectory shards (`trajectories/<circuit_id>/traj_*.parquet`) store 64-point `float32` primary observable traces (`traj_64`).
+Companion `*_sde.parquet` files (v0.2, Itô Euler–Maruyama, 100.0% finite) add `sde_finite_fraction`, `sde_between_rep_cv`, `sde_within_rep_amp`, `sde_tail_dispersion_fraction` (aliased as `sde_switching_fraction`), `sde_basin_switching_rate`, and `sde_mean_tail_std`. Compressed trajectory shards (`trajectories/<circuit_id>/traj_*.parquet`) store 64-point `float32` primary observable traces (`traj_64`).
 
 ## Analytical Verification
 
@@ -102,32 +104,35 @@ Solver and classifier outputs passed 6 analytical boundary checkpoints (`tests/v
 5. **Activator–Repressor 2D Hopf**: Verified $\text{Tr}(J) = J_{AA} - \gamma_R = 0$, $\det(J) > 0$.
 6. **Host-Burden Limits**: Verified zero-load bistability/oscillation and growth-arrest collapse ($\mu/\mu_0 < 0.15$) at high $\kappa_b$.
 
-## Reference Baselines (v0.1.0, All-Label Macro-F1)
+## Reference Baselines & SDE Summary (v0.2.0)
 
-| Circuit | XGB ID F1 | XGB OOD F1 | ResMLP ID F1 | ResMLP OOD F1 | cVAE ODE Success | cVAE Med. Rel. Err |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
-| `toggle_switch` | 0.9571 | 0.9596 | 0.9760 | 0.9748 | 99.22% | 0.1135 |
-| `repressilator` | 0.9096 | 0.8670 | 0.9034 | 0.8566 | 99.61% | 0.0320 |
-| `i1_ffl` | 0.8573 | 0.8719 | 0.9480 | 0.9557 | 97.66% | 0.4610 |
-| `auto_activator` | 0.9752 | 0.9785 | 0.9903 | 0.9658 | 99.61% | 0.0276 |
-| `activator_repressor` | 0.5807 | 0.5402 | 0.7281 | 0.7013 | 93.75% | 0.0847 |
-| `burden_toggle` | 0.7983 | 0.6653 | 0.7949 | 0.7455 | 99.22% | 0.1376 |
-| `burden_repressilator` | 0.7356 | 0.4658 | 0.7569 | 0.6491 | 94.53% | 0.0435 |
+Physical-regime classification (`exclude_artifacts=True`, validation early stopping), ODE-verified cVAE inverse design, 64-point trajectory surrogate (ResMLP + Conv1D), and 35k Itô SDE robustness:
+
+| Circuit | XGB ID / OOD F1 | ResMLP ID / OOD F1 | cVAE ODE Success (Med. Err) | Traj. Surrogate ID / OOD Med. Rel. $L_2$ | SDE Tail Disp. / Bistable Switch (Med. CV) |
+| :--- | :---: | :---: | :---: | :---: | :---: |
+| `toggle_switch` | 0.9592 / 0.9613 | 0.9803 / 0.9729 | 99.22% (11.35%) | 0.0666 / 0.0970 | 0.94% / 2.54% (0.0049) |
+| `repressilator` | 0.9701 / 0.9190 | 0.9736 / 0.9123 | 99.61% (3.20%) | 0.5332 / 0.6466 | 0.22% / — (0.0160) |
+| `i1_ffl` | 0.8635 / 0.8764 | 0.9585 / 0.9613 | 97.66% (46.10%) | 0.1158 / 0.1540 | 1.72% / 0.00% (0.0369) |
+| `auto_activator` | 0.9765 / 0.9780 | 0.9928 / 0.9928 | 99.61% (2.76%) | 0.1966 / 0.5084 | 4.51% / 2.34% (0.0407) |
+| `activator_repressor` | 0.8396 / 0.7827 | 0.9202 / 0.9207 | 93.75% (8.47%) | 0.5000 / 0.4558 | 5.26% / 7.40% (0.0678) |
+| `burden_toggle` | 0.8159 / 0.6667 | 0.8295 / 0.7678 | 99.22% (13.76%) | 0.0916 / 0.1447 | 2.15% / 2.92% (0.0116) |
+| `burden_repressilator` | 0.9262 / 0.5887 | 0.9606 / 0.8159 | 94.53% (4.35%) | 0.5237 / 0.6029 | 8.18% / — (0.0206) |
 
 ## Limitations & Known Caveats
 
 - **Dimensionless Formulation**: Equations use dimensionless Hill-kinetics timescales; wet-lab mapping requires rescaling by host doubling time and promoter strength.
-- **Burden vs. Classic Parameter Domains**: `burden_toggle` and `burden_repressilator` drop asymmetry parameters (`gamma2`, `delta`) and use `0.1 + mu` / `0.1*beta + mu` decay terms (at zero load, `burden_repressilator` reduces to Elowitz–Leibler rescaled only at `beta = 1`). For matched-domain burden analysis, condition on `kappa_b` and `c_r` within each burden subset.
-- **Artifact Labels in Macro-F1**: Rare numerical-artifact rows (`unconverged_transient`: 0.001%–0.76%, `diverged`: 0.009% in `activator_repressor`) are kept explicitly in the Parquet files. Filter them out when evaluating physical-regime classification Macro-F1.
-- **SDE Sub-Benchmark**: `sde_switching_fraction` measures replicate tail dispersion (`|mean_r - median| > 0.3 * mean_level`), not strictly multistable switching on monostable circuits (`i1_ffl`). In `repressilator_sde.parquet`, a few high-$\alpha$ fixed-step (`dt = 0.05`) paths overflowed to `Inf`; filter `np.isfinite(sde_between_rep_cv)` or use median CV.
+- **Burden vs. Classic Parameter Domains**: `burden_toggle` and `burden_repressilator` drop asymmetry parameters (`gamma2`, `delta`) and use `0.1 + mu` / `0.1*beta + mu` decay terms (at zero load, `burden_repressilator` reduces to Elowitz–Leibler rescaled only at `beta = 1`). Use `compute_matched_domain_burden_erosion` to slice `kappa_b` and `c_r` inside each burden shard.
+- **Artifact Labels**: Rare numerical-artifact rows (`unconverged_transient`: 0.001%–0.76%, `diverged`: 0.009% in `activator_repressor`) are kept explicitly in the Parquet files; filter them when evaluating physical-regime Macro-F1.
+- **SDE Sub-Benchmark Interpretation**: v0.2 `*_sde.parquet` files use Itô Euler–Maruyama (`diffrax.Euler()`, `dt = 0.005 / 0.01`) with **100.0% finite paths** (replacing v0.1 `ReversibleHeun`). On `bistable` rows, `sde_basin_switching_rate` measures cross-basin transitions; on `sustained_oscillation` rows, end-window clustering reflects Brownian phase desynchronization along the limit cycle rather than multistable switching.
 
 ## Usage Example
 
 ```python
 from datasets import load_dataset
 
-# Replace <org-or-user> with your published Hugging Face namespace
-ds = load_dataset("<org-or-user>/biocircuit-regimes-bench", "burden_repressilator")
+# Replace <hf-username> once published to Hugging Face Hub
+# Source code & baselines: https://github.com/sun-equinox/Biocircuit-Regimes-Bench
+ds = load_dataset("<hf-username>/biocircuit-regimes-bench", "burden_repressilator")
 df = ds["train"].to_pandas()
 phys_df = df[~df["regime_label"].isin(["diverged", "unconverged_transient"])]
 ood_test = phys_df[phys_df["split_ood"] == "ood_test"]
@@ -135,4 +140,4 @@ ood_test = phys_df[phys_df["split_ood"] == "ood_test"]
 
 ## License
 
-Distributed under **CC-BY-4.0**.
+Distributed under **CC-BY-NC-SA-4.0** (Attribution-NonCommercial-ShareAlike 4.0 International). Companion repository code is licensed under **PolyForm Noncommercial License 1.0.0** (`PolyForm-Noncommercial-1.0.0`). Future releases may be re-licensed under more permissive terms by the copyright holder (`sun-equinox`).

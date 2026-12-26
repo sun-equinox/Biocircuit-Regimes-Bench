@@ -1,0 +1,170 @@
+{
+  "toggle_switch": {
+    "classification": {
+      "in_distribution": {
+        "xgb_macro_f1": 0.9571,
+        "xgb_bal_acc": 0.9558,
+        "mlp_macro_f1": 0.976,
+        "mlp_bal_acc": 0.9798
+      },
+      "ood_parameter": {
+        "xgb_macro_f1": 0.9596,
+        "xgb_bal_acc": 0.957,
+        "mlp_macro_f1": 0.9748,
+        "mlp_bal_acc": 0.9774
+      }
+    },
+    "inverse_design": {
+      "target_regime": "bistable",
+      "observable": "ss_separation",
+      "train_count": 16691,
+      "n_evaluated": 256,
+      "ode_verified_success_rate": 0.9922,
+      "median_observable_rel_error": 0.1135
+    }
+  },
+  "repressilator": {
+    "classification": {
+      "in_distribution": {
+        "xgb_macro_f1": 0.9096,
+        "xgb_bal_acc": 0.9011,
+        "mlp_macro_f1": 0.9034,
+        "mlp_bal_acc": 0.9087
+      },
+      "ood_parameter": {
+        "xgb_macro_f1": 0.867,
+        "xgb_bal_acc": 0.8715,
+        "mlp_macro_f1": 0.8566,
+        "mlp_bal_acc": 0.8607
+      }
+    },
+    "inverse_design": {
+      "target_regime": "sustained_oscillation",
+      "observable": "osc_period",
+      "train_count": 44506,
+      "n_evaluated": 256,
+      "ode_verified_success_rate": 0.9961,
+      "median_observable_rel_error": 0.032
+    }
+  },
+  "i1_ffl": {
+    "classification": {
+      "in_distribution": {
+        "xgb_macro_f1": 0.8573,
+        "xgb_bal_acc": 0.8356,
+        "mlp_macro_f1": 0.948,
+        "mlp_bal_acc": 0.9482
+      },
+      "ood_parameter": {
+        "xgb_macro_f1": 0.8719,
+        "xgb_bal_acc": 0.8551,
+        "mlp_macro_f1": 0.9557,
+        "mlp_bal_acc": 0.9581
+      }
+    },
+    "inverse_design": {
+      "target_regime": "adaptation_pulse",
+      "observable": "peak_amplitude",
+      "train_count": 13745,
+      "n_evaluated": 256,
+      "ode_verified_success_rate": 0.9766,
+      "median_observable_rel_error": 0.461
+    }
+  },
+  "auto_activator": {
+    "classification": {
+      "in_distribution": {
+        "xgb_macro_f1": 0.9752,
+        "xgb_bal_acc": 0.9769,
+        "mlp_macro_f1": 0.9903,
+        "mlp_bal_acc": 0.9937
+      },
+      "ood_parameter": {
+        "xgb_macro_f1": 0.9785,
+        "xgb_bal_acc": 0.9777,
+        "mlp_macro_f1": 0.9658,
+        "mlp_bal_acc": 0.9677
+      }
+    },
+    "inverse_design": {
+      "target_regime": "bistable",
+      "observable": "ss_separation",
+      "train_count": 19789,
+      "n_evaluated": 256,
+      "ode_verified_success_rate": 0.9961,
+      "median_observable_rel_error": 0.0276
+    }
+  },
+  "activator_repressor": {
+    "classification": {
+      "in_distribution": {
+        "xgb_macro_f1": 0.5807,
+        "xgb_bal_acc": 0.5503,
+        "mlp_macro_f1": 0.7281,
+        "mlp_bal_acc": 0.7247
+      },
+      "ood_parameter": {
+        "xgb_macro_f1": 0.5402,
+        "xgb_bal_acc": 0.5195,
+        "mlp_macro_f1": 0.7013,
+        "mlp_bal_acc": 0.6936
+      }
+    },
+    "inverse_design": {
+      "target_regime": "sustained_oscillation",
+      "observable": "osc_period",
+      "train_count": 2422,
+      "n_evaluated": 256,
+      "ode_verified_success_rate": 0.9375,
+      "median_observable_rel_error": 0.0847
+    }
+  },
+  "burden_toggle": {
+    "classification": {
+      "in_distribution": {
+        "xgb_macro_f1": 0.7983,
+        "xgb_bal_acc": 0.7782,
+        "mlp_macro_f1": 0.7949,
+        "mlp_bal_acc": 0.7689
+      },
+      "ood_parameter": {
+        "xgb_macro_f1": 0.6653,
+        "xgb_bal_acc": 0.6731,
+        "mlp_macro_f1": 0.7455,
+        "mlp_bal_acc": 0.753
+      }
+    },
+    "inverse_design": {
+      "target_regime": "bistable",
+      "observable": "ss_separation",
+      "train_count": 13105,
+      "n_evaluated": 256,
+      "ode_verified_success_rate": 0.9922,
+      "median_observable_rel_error": 0.1376
+    }
+  },
+  "burden_repressilator": {
+    "classification": {
+      "in_distribution": {
+        "xgb_macro_f1": 0.7356,
+        "xgb_bal_acc": 0.7301,
+        "mlp_macro_f1": 0.7569,
+        "mlp_bal_acc": 0.7581
+      },
+      "ood_parameter": {
+        "xgb_macro_f1": 0.4658,
+        "xgb_bal_acc": 0.5376,
+        "mlp_macro_f1": 0.6491,
+        "mlp_bal_acc": 0.6636
+      }
+    },
+    "inverse_design": {
+      "target_regime": "sustained_oscillation",
+      "observable": "osc_period",
+      "train_count": 25748,
+      "n_evaluated": 256,
+      "ode_verified_success_rate": 0.9453,
+      "median_observable_rel_error": 0.0435
+    }
+  }
+}

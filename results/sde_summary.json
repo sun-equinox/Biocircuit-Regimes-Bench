@@ -1,0 +1,37 @@
+{
+  "toggle_switch": {
+    "n_sde_samples": 5000,
+    "mean_switching_fraction": 0.5738,
+    "mean_between_rep_cv": 0.6901
+  },
+  "repressilator": {
+    "n_sde_samples": 5000,
+    "mean_switching_fraction": 0.5269,
+    "mean_between_rep_cv": null
+  },
+  "i1_ffl": {
+    "n_sde_samples": 5000,
+    "mean_switching_fraction": 0.5497,
+    "mean_between_rep_cv": 0.7014
+  },
+  "auto_activator": {
+    "n_sde_samples": 5000,
+    "mean_switching_fraction": 0.5098,
+    "mean_between_rep_cv": 1.2787
+  },
+  "activator_repressor": {
+    "n_sde_samples": 5000,
+    "mean_switching_fraction": 0.4943,
+    "mean_between_rep_cv": 1.3973
+  },
+  "burden_toggle": {
+    "n_sde_samples": 5000,
+    "mean_switching_fraction": 0.3953,
+    "mean_between_rep_cv": 0.6612
+  },
+  "burden_repressilator": {
+    "n_sde_samples": 5000,
+    "mean_switching_fraction": 0.4417,
+    "mean_between_rep_cv": 0.5402
+  }
+}

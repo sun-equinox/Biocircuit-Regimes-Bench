@@ -1,0 +1,29 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.venv/
+
+# Generated benchmark artifacts
+shards/
+trajectories/
+final_parquet/
+figures/
+results/local_verification.json
+
+# AI Studio container scaffold (not part of the Python benchmark repository)
+src/
+index.html
+package.json
+bun.lock
+tsconfig.json
+vite.config.ts
+metadata.json
+.env*
+node_modules/
+build/
+dist/
+coverage/
+.DS_Store
+*.log

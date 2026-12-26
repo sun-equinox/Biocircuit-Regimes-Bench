@@ -1,0 +1,141 @@
+{
+  "toggle_switch": {
+    "n_samples": 80000,
+    "elapsed_sec": 55.4,
+    "empirical_r_index": {
+      "bistable": 0.26079,
+      "monostable": 0.73921
+    },
+    "split_id_counts": {
+      "train": 64000,
+      "test": 8000,
+      "val": 8000
+    },
+    "split_ood_counts": {
+      "ood_train": 59840,
+      "ood_test": 12000,
+      "ood_val": 8160
+    }
+  },
+  "repressilator": {
+    "n_samples": 80000,
+    "elapsed_sec": 1400.3,
+    "empirical_r_index": {
+      "damped_oscillation": 0.21151,
+      "monostable": 0.08769,
+      "sustained_oscillation": 0.6954,
+      "unconverged_transient": 0.0054
+    },
+    "split_id_counts": {
+      "train": 64000,
+      "val": 8000,
+      "test": 8000
+    },
+    "split_ood_counts": {
+      "ood_train": 59840,
+      "ood_test": 12000,
+      "ood_val": 8160
+    }
+  },
+  "i1_ffl": {
+    "n_samples": 80000,
+    "elapsed_sec": 86.8,
+    "empirical_r_index": {
+      "adaptation_pulse": 0.21476,
+      "monostable": 0.78524
+    },
+    "split_id_counts": {
+      "train": 64000,
+      "val": 8000,
+      "test": 8000
+    },
+    "split_ood_counts": {
+      "ood_train": 59840,
+      "ood_test": 12000,
+      "ood_val": 8160
+    }
+  },
+  "auto_activator": {
+    "n_samples": 80000,
+    "elapsed_sec": 177.3,
+    "empirical_r_index": {
+      "bistable": 0.30921,
+      "monostable": 0.69078,
+      "unconverged_transient": 1e-05
+    },
+    "split_id_counts": {
+      "train": 64000,
+      "val": 8000,
+      "test": 8000
+    },
+    "split_ood_counts": {
+      "ood_train": 59840,
+      "ood_test": 12000,
+      "ood_val": 8160
+    }
+  },
+  "activator_repressor": {
+    "n_samples": 80000,
+    "elapsed_sec": 1734.9,
+    "empirical_r_index": {
+      "bistable": 0.15735,
+      "damped_oscillation": 0.08232,
+      "diverged": 9e-05,
+      "monostable": 0.71475,
+      "sustained_oscillation": 0.03785,
+      "unconverged_transient": 0.00764
+    },
+    "split_id_counts": {
+      "train": 63999,
+      "test": 8001,
+      "val": 8000
+    },
+    "split_ood_counts": {
+      "ood_train": 59840,
+      "ood_test": 12000,
+      "ood_val": 8160
+    }
+  },
+  "burden_toggle": {
+    "n_samples": 80000,
+    "elapsed_sec": 228.5,
+    "empirical_r_index": {
+      "bistable": 0.20476,
+      "burden_collapse": 0.12555,
+      "damped_oscillation": 0.0017,
+      "monostable": 0.66797,
+      "unconverged_transient": 1e-05
+    },
+    "split_id_counts": {
+      "train": 64000,
+      "test": 8000,
+      "val": 8000
+    },
+    "split_ood_counts": {
+      "ood_train": 59840,
+      "ood_test": 12000,
+      "ood_val": 8160
+    }
+  },
+  "burden_repressilator": {
+    "n_samples": 80000,
+    "elapsed_sec": 1340.1,
+    "empirical_r_index": {
+      "burden_collapse": 0.23359,
+      "damped_oscillation": 0.13441,
+      "monostable": 0.22929,
+      "sustained_oscillation": 0.4023,
+      "unconverged_transient": 0.00041
+    },
+    "split_id_counts": {
+      "train": 64002,
+      "val": 7999,
+      "test": 7999
+    },
+    "split_ood_counts": {
+      "ood_train": 59840,
+      "ood_test": 12000,
+      "ood_val": 8160
+    }
+  }
+}

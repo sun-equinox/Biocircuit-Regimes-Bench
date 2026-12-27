@@ -1,5 +1,6 @@
 # Biocircuit-Regimes-Bench
 
+[![Dataset: Hugging Face](https://img.shields.io/badge/Dataset-Hugging%20Face-FFD21E.svg)](https://huggingface.co/datasets/sun-equinox/biocircuit-regimes-bench)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/Code%20License-PolyForm%20NC%201.0-B91C1C.svg)](LICENSE)
 [![Data License: CC BY-NC-SA 4.0](https://img.shields.io/badge/Data%20License-CC%20BY--NC--SA%204.0-D97706.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
 [![Precision: float64](https://img.shields.io/badge/Precision-IEEE%20float64-0284C7)](#solver-configuration)
@@ -184,14 +185,15 @@ register_circuit(
 )
 ```
 
-### Load Parquet & Evaluate Predictions
+### Load Dataset & Evaluate Predictions
 
 ```python
-import pandas as pd
+from datasets import load_dataset
 from biocircuit_regimes_bench.baselines import evaluate_regime_predictions
 from biocircuit_regimes_bench.analysis import compute_matched_domain_burden_erosion
 
-df = pd.read_parquet("data/burden_repressilator.parquet")
+ds = load_dataset("sun-equinox/biocircuit-regimes-bench", "burden_repressilator")
+df = ds["train"].to_pandas()
 erosion = compute_matched_domain_burden_erosion(df, target_regime="sustained_oscillation")
 ```
 

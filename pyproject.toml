@@ -13,6 +13,7 @@ dependencies = []
 
 [project.urls]
 Repository = "https://github.com/sun-equinox/Biocircuit-Regimes-Bench"
+Dataset = "https://huggingface.co/datasets/sun-equinox/biocircuit-regimes-bench"
 
 [project.optional-dependencies]
 data = [

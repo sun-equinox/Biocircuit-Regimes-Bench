@@ -130,9 +130,8 @@ Physical-regime classification (`exclude_artifacts=True`, validation early stopp
 ```python
 from datasets import load_dataset
 
-# Replace <hf-username> once published to Hugging Face Hub
 # Source code & baselines: https://github.com/sun-equinox/Biocircuit-Regimes-Bench
-ds = load_dataset("<hf-username>/biocircuit-regimes-bench", "burden_repressilator")
+ds = load_dataset("sun-equinox/biocircuit-regimes-bench", "burden_repressilator")
 df = ds["train"].to_pandas()
 phys_df = df[~df["regime_label"].isin(["diverged", "unconverged_transient"])]
 ood_test = phys_df[phys_df["split_ood"] == "ood_test"]

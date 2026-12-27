@@ -126,7 +126,7 @@ GLOBAL_SEED = 42
 
 # Optional: Set PUSH_TO_HF = True and add HF_TOKEN in Colab Secrets
 PUSH_TO_HF = False
-HF_REPO_ID = "<org-or-user>/biocircuit-regimes-bench"
+HF_REPO_ID = "sun-equinox/biocircuit-regimes-bench"
 
 print(f"Output directory: {DRIVE_OUT_DIR}")
 print(f"Plan: {SAMPLES_PER_CIRCUIT * 7:,} ODE samples + {SDE_SAMPLES_PER_CIRCUIT * 7:,} SDE samples")"""

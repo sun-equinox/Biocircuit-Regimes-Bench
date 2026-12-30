@@ -79,7 +79,7 @@ def build_notebook() -> Path:
 
 **简体中文**
 - **运行时设置**：请选择 **代码执行程序 -> 更改运行时类型 -> A100 GPU**（高内存）；请勿使用模拟 `float64` 的 TPU 运行时。
-- **执行流程**：生成 560,000 组双精度 ODE 样本（`diffrax.Kvaerno5`）、35,000 组 Itô SDE 样本（`diffrax.Euler`）、运行参考基线并导出 300 DPI 论文级图表。
+- **执行流程**：生成 560,000 组双精度确定性 ODE 样本（`diffrax.Kvaerno5`）、35,000 组随机噪声鲁棒性样本（欧拉-丸山法 `diffrax.Euler`）、运行参考基线并导出 300 DPI 论文级图表。
 - **断点续传与防扣费**：每 10,000 条自动落盘至 Google Drive Parquet 分片（支持重跑跳过），末尾自动调用 `runtime.unassign()` 释放 A100。"""
         ),
         _code_cell(

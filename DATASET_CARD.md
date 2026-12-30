@@ -59,7 +59,7 @@ configs:
 
 **Biocircuit-Regimes-Bench** provides **560,000 deterministic `float64` ODE parameterizations** (7 synthetic genetic circuits $\times$ 80,000 scrambled Sobol samples), paired 64-point `float32` primary observable trajectories, and **35,000 Itô Chemical Langevin SDE evaluations** (7 circuits $\times$ 5,000 samples $\times$ 8 Brownian replicates = 280,000 paths, **100.0% finite**).
 
-> **中文简介**：本数据集包含 7 类合成生物基因电路的 **560,000 组双精度（`float64`）确定性 ODE 样本**、64 点压缩轨迹及 **35,000 组 100% 有限收敛的 Itô SDE 随机鲁棒性样本**，覆盖相态分类、OOD 参数外推、神经网络轨迹代理、宿主资源负担侵蚀与 ODE 闭环验证逆向设计。完整中文文档请见 [DATASET_CARD_ZH.md](https://github.com/sun-equinox/Biocircuit-Regimes-Bench/blob/main/DATASET_CARD_ZH.md)。
+> **中文简介**：本数据集包含 7 类合成基因电路的 **560,000 组双精度（`float64`）确定性 ODE 样本**、64 点压缩轨迹及 **35,000 组无数值溢出的随机噪声鲁棒性样本（基于化学朗之万方程 / Itô CLE）**，覆盖相态分类、OOD 参数外推、神经网络轨迹代理、宿主资源负担侵蚀与 ODE 闭环验证逆向设计。完整中文说明请见 [DATASET_CARD_ZH.md](https://github.com/sun-equinox/Biocircuit-Regimes-Bench/blob/main/DATASET_CARD_ZH.md)。
 
 Trajectories were integrated in native IEEE-754 `float64` (`jax_enable_x64=True`) on an NVIDIA A100 GPU with `diffrax.Kvaerno5` (ODEs) and `diffrax.Euler` (Itô Euler–Maruyama SDEs), multi-initial-condition basin probing, and `jax.jacfwd` equilibrium Jacobians. Each row includes a mutually exclusive dynamical regime label, extracted physical observables, and both In-Distribution (`split_id`) and upper-15% OOD-parameter (`split_ood`) split assignments.
 

@@ -66,15 +66,21 @@ def build_notebook() -> Path:
     cells: List[Dict[str, Any]] = [
         _md_cell(
             """# Biocircuit-Regimes-Bench — Colab A100 Generation & Baseline Notebook
+### 合成生物电路动力学基准 — Colab A100 全量生成与基线评测 Notebook
 
-**Runtime**: Select **Runtime -> Change runtime type -> A100 GPU** (High-RAM). Avoid TPU runtimes that emulate `float64`.
+**English**
+- **Runtime**: Select **Runtime -> Change runtime type -> A100 GPU** (High-RAM). Avoid TPU runtimes that emulate `float64`.
+- **Pipeline**:
+  - **560,000 deterministic ODE parameterizations** (7 circuits x 80,000 Sobol samples, `diffrax.Kvaerno5`, native `float64`)
+  - **35,000 Itô Chemical Langevin SDE evaluations** (7 circuits x 5,000 samples x 8 Brownian replicates, `diffrax.Euler`)
+  - **Reference baselines** (XGBoost + Residual MLP on ID/OOD splits; cVAE inverse design with ODE re-simulation)
+  - **300 DPI figures** (PNG + PDF)
+- **Checkpointing**: Flushes every 10,000 rows to Google Drive Parquet shards with resume support, and calls `runtime.unassign()` upon completion.
 
-**Pipeline**:
-- **560,000 deterministic ODE parameterizations** (7 circuits x 80,000 Sobol samples, `diffrax.Kvaerno5`, native `float64`)
-- **35,000 Chemical Langevin SDE evaluations** (7 circuits x 5,000 samples x 8 Brownian replicates)
-- **Reference baselines** (XGBoost + Residual MLP on ID/OOD splits; cVAE inverse design with ODE re-simulation)
-- **300 DPI figures** (PNG + PDF)
-- **Checkpointing**: Flushes every 10,000 rows to Google Drive Parquet shards with resume support, and calls `runtime.unassign()` upon completion."""
+**简体中文**
+- **运行时设置**：请选择 **代码执行程序 -> 更改运行时类型 -> A100 GPU**（高内存）；请勿使用模拟 `float64` 的 TPU 运行时。
+- **执行流程**：生成 560,000 组双精度 ODE 样本（`diffrax.Kvaerno5`）、35,000 组 Itô SDE 样本（`diffrax.Euler`）、运行参考基线并导出 300 DPI 论文级图表。
+- **断点续传与防扣费**：每 10,000 条自动落盘至 Google Drive Parquet 分片（支持重跑跳过），末尾自动调用 `runtime.unassign()` 释放 A100。"""
         ),
         _code_cell(
             """# Cell 1: Hardware Verification, Package Installation & Strict float64 Activation

@@ -1,9 +1,11 @@
 # Biocircuit-Regimes-Bench
 
+**English** | [简体中文](README_ZH.md)
+
 [![Dataset: Hugging Face](https://img.shields.io/badge/Dataset-Hugging%20Face-FFD21E.svg)](https://huggingface.co/datasets/sun-equinox/biocircuit-regimes-bench)
 [![License: PolyForm Noncommercial 1.0.0](https://img.shields.io/badge/Code%20License-PolyForm%20NC%201.0-B91C1C.svg)](LICENSE)
 [![Data License: CC BY-NC-SA 4.0](https://img.shields.io/badge/Data%20License-CC%20BY--NC--SA%204.0-D97706.svg)](https://creativecommons.org/licenses/by-nc-sa/4.0/)
-[![Precision: float64](https://img.shields.io/badge/Precision-IEEE%20float64-0284C7)](#solver-configuration)
+[![Precision: float64](https://img.shields.io/badge/Precision-IEEE%20float64-0284C7)](#4-solver-configuration)
 
 **Biocircuit-Regimes-Bench** is a SciML benchmark dataset for synthetic biological circuit dynamical phase diagrams, bifurcation classification, trajectory surrogates, host-resource burden collapse, and ODE-verified inverse parameter design.
 
@@ -146,6 +148,8 @@ results/
 ├── burden_erosion_matched.json   # v0.2 strictly matched-domain burden erosion
 ├── sde_v02_summary.json          # v0.2 100%-finite Itô Euler-Maruyama SDE summary
 └── sde_summary.json              # v0.1 legacy SDE summary (superseded by sde_v02_summary.json)
+README.md / README_ZH.md          # English & Simplified Chinese documentation
+DATASET_CARD.md / DATASET_CARD_ZH.md  # Hugging Face English & Simplified Chinese dataset cards
 ```
 
 ### Install & Local Verification

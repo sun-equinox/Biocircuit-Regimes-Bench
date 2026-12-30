@@ -72,14 +72,22 @@ def build_v02_notebook() -> Path:
     cells: List[Dict[str, Any]] = [
         _md_cell(
             """# Biocircuit-Regimes-Bench v0.2 — Fast Evaluation & SDE Upgrade Notebook
+### 合成生物电路动力学基准 v0.2 — 快速评测与 Itô SDE 升级 Notebook
 
+**English**
 Reuses the existing 560,000 ODE Parquet shards and 64-point trajectories in Google Drive
 (`/content/drive/MyDrive/Biocircuit-Regimes-Bench/`). Estimated runtime on A100: **~6–10 minutes (~2–3 CU)** (or **~1–2 minutes** when Cells 4–5 are already saved on Drive).
 
 Outputs written to Drive `results/`:
 1. `burden_erosion_matched.json` — strictly matched-domain host-burden erosion by `kappa_b` strata
 2. `baselines_v02_summary.json` — val-selected physical-regime Baseline 1 + 64-pt Trajectory Surrogate (Baseline 3)
-3. `sde_v02_summary.json` & refreshed `final_parquet/*_sde.parquet` — Itô Euler-Maruyama (`diffrax.Euler`, `dt = 0.005 / 0.01`) with decoupled `sde_basin_switching_rate` vs `sde_tail_dispersion_fraction`"""
+3. `sde_v02_summary.json` & refreshed `final_parquet/*_sde.parquet` — Itô Euler-Maruyama (`diffrax.Euler`, `dt = 0.005 / 0.01`) with decoupled `sde_basin_switching_rate` vs `sde_tail_dispersion_fraction`
+
+**简体中文**
+复用 Google Drive 中已生成的 560,000 组 ODE Parquet 分片与 64 点轨迹（A100 约需 **6–10 分钟**；若 Cell 4–5 结果已存在且 `OVERWRITE_EXISTING = False`，仅刷新 SDE 约需 **1–2 分钟**）：
+1. `burden_erosion_matched.json` — 按 `kappa_b` 分层的严格同域宿主负担侵蚀分析
+2. `baselines_v02_summary.json` — 验证集早停选模的物理相态基线 1 与 64 点轨迹代理模型（基线 3）
+3. `sde_v02_summary.json` 与刷新后的 `final_parquet/*_sde.parquet` — Itô Euler-Maruyama（`diffrax.Euler`）解耦跨盆切换与尾部离散指标"""
         ),
         _code_cell(
             """# Cell 1: GPU Check, Dependencies & float64 Activation
